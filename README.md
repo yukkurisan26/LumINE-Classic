@@ -7,6 +7,11 @@ Windows 10 Mobile 向けに [sur-f0x/LumINE](https://github.com/sur-f0x/LumINE) 
 このプロジェクトは LINE ヤフー株式会社とは一切関係ありません。  
 **非公式クライアントのため、不具合・アカウント BAN 等このアプリを使用した結果生じたいかなる損害についても一切責任を負いかねます。**
 
+## スクリーンショット（Lumia 950 実機）
+| ログイン（iPad サブ端末選択） | 友だち一覧（100 人超） | トーク画面（クラシック UI） |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/login.jpg" alt="ログイン画面" width="240" /> | <img src="docs/screenshots/friends.jpg" alt="友だち一覧" width="240" /> | <img src="docs/screenshots/chat.jpg" alt="トーク画面" width="240" /> |
+
 ## 元のプロジェクトからの主な変更点（1.2.9.0）
 - **別アプリとして共存可能**: パッケージ ID（`9f2c6a10-4b7d-4e92-a315-8d61c7e4f2b9`）・プロトコル（`lumine-classic`）を分離し、本家 `LumINE` や公式版 LINE と並べてインストール可能
 - **クラシック UI**: Windows 10 Mobile の旧 LINE 5.5.5 を意識したデザインへ調整
