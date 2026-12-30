@@ -33,6 +33,8 @@ namespace LumINE.Services.Vyline
         public LumINE.Models.MessageReaction CustomReaction { get; set; }
         public long ReactionAtMillis { get; set; }
         public string CallMid { get; set; }
+        public string RawParam3 { get; set; }
+        public long CreatedTimeMillis { get; set; }
     }
 
     /// <summary>

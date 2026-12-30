@@ -171,22 +171,33 @@ namespace LumINE.Views
                     {
                         ViewModel.ApplyEvents(events);
                         var callState = LumINE.Services.Voip.CallManager.Current.State;
-                        if (events != null &&
-                            (callState == LumINE.Services.Voip.ActiveCallState.Idle ||
-                             callState == LumINE.Services.Voip.ActiveCallState.Ended ||
-                             callState == LumINE.Services.Voip.ActiveCallState.Failed))
+                        if (events != null)
                         {
                             foreach (var ev in events)
                             {
-                                if (ev != null && ev.Kind == TalkEventKind.CallIncoming &&
-                                    !string.IsNullOrEmpty(ev.ChatMid) && ev.ChatMid.StartsWith("u", StringComparison.Ordinal))
+                                if (ev == null) continue;
+                                if (ev.Kind == TalkEventKind.CallCancel || ev.Kind == TalkEventKind.CallEnd)
                                 {
+                                    LumINE.Services.Voip.CallManager.Current.HandleIncomingCancel(ev.ChatMid);
+                                    continue;
+                                }
+                                if (ev.Kind == TalkEventKind.CallIncoming &&
+                                    !string.IsNullOrEmpty(ev.ChatMid) && ev.ChatMid.StartsWith("u", StringComparison.Ordinal) &&
+                                    (callState == LumINE.Services.Voip.ActiveCallState.Idle ||
+                                     callState == LumINE.Services.Voip.ActiveCallState.Ended ||
+                                     callState == LumINE.Services.Voip.ActiveCallState.Failed))
+                                {
+                                    long ageMs = ev.CreatedTimeMillis > 0
+                                        ? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - ev.CreatedTimeMillis)
+                                        : 0;
+                                    if (ageMs >= 90000) continue;
                                     var name = ev.ChatMid;
                                     var chat = System.Linq.Enumerable.FirstOrDefault(ViewModel.FriendChats, c => c.ChatMid == ev.ChatMid)
                                         ?? System.Linq.Enumerable.FirstOrDefault(ViewModel.TalkChats, c => c.ChatMid == ev.ChatMid);
                                     if (chat != null && !string.IsNullOrEmpty(chat.Name)) name = chat.Name;
+                                    var route = LumINE.Services.Voip.CallSignalingService.ParseIncomingRouteJson(ev.RawParam3, ev.ChatMid);
                                     if (Frame != null && Frame.CurrentSourcePageType != typeof(CallPage))
-                                        Frame.Navigate(typeof(CallPage), new CallPageArgs { PeerMid = ev.ChatMid, PeerName = name, Incoming = true });
+                                        Frame.Navigate(typeof(CallPage), new CallPageArgs { PeerMid = ev.ChatMid, PeerName = name, Incoming = true, IncomingRoute = route });
                                     break;
                                 }
                             }

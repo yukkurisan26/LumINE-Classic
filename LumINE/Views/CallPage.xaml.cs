@@ -14,6 +14,7 @@ namespace LumINE.Views
         public string PeerMid { get; set; }
         public string PeerName { get; set; }
         public bool Incoming { get; set; }
+        public LineCallRoute IncomingRoute { get; set; }
     }
 
     public sealed partial class CallPage : Page
@@ -45,7 +46,7 @@ namespace LumINE.Views
                 _ = LoadAvatarAsync(session, args.PeerMid);
                 if (args.Incoming)
                 {
-                    CallManager.Current.PrepareIncoming(session, args.PeerMid, args.PeerName);
+                    CallManager.Current.PrepareIncoming(session, args.PeerMid, args.PeerName, args.IncomingRoute);
                     UpdateUi();
                 }
                 else
@@ -95,9 +96,11 @@ namespace LumINE.Views
         private void UpdateUi()
         {
             var m = CallManager.Current;
-            if (!string.IsNullOrEmpty(m.PeerName)) PeerNameText.Text = m.PeerName;
+            PeerNameText.Text = !string.IsNullOrEmpty(m.PeerName) ? m.PeerName : PeerNameText.Text;
             StatusText.Text = m.StatusText;
-            DiagText.Text = m.DiagnosticsText;
+            // Show technical diagnostics only on failure; keep active/ended call screen clean.
+            DiagText.Text = (m.State == ActiveCallState.Failed) ? m.DiagnosticsText : "";
+            DiagText.Visibility = string.IsNullOrEmpty(DiagText.Text) ? Visibility.Collapsed : Visibility.Visible;
             MuteIcon.Text = m.IsMuted ? "\uE74F" : "\uE720";
             MuteLabel.Text = m.IsMuted ? "ミュート解除" : "ミュート";
             MuteButton.Background = new Windows.UI.Xaml.Media.SolidColorBrush(
@@ -120,7 +123,6 @@ namespace LumINE.Views
                 TimerText.Text = span.TotalHours >= 1
                     ? string.Format("{0:00}:{1:00}:{2:00}", (int)span.TotalHours, span.Minutes, span.Seconds)
                     : string.Format("{0:00}:{1:00}", span.Minutes, span.Seconds);
-                DiagText.Text = m.GetLiveDiagnostics();
             }
             else if (m.State != ActiveCallState.Ended)
             {

@@ -133,6 +133,73 @@ namespace LumINE.Services.Voip
             return route;
         }
 
+        /// <summary>
+        /// Parses NOTIFIED_RECEIVED_CALL (op 50) param3 JSON into a LineCallRoute.
+        /// Field mapping ported from vyline-dev/vyline incomingCallRegistry.ts (MIT License).
+        /// </summary>
+        public static LineCallRoute ParseIncomingRouteJson(string raw, string callerMid)
+        {
+            if (string.IsNullOrWhiteSpace(raw) || !raw.TrimStart().StartsWith("{", StringComparison.Ordinal))
+                return null;
+            try
+            {
+                var obj = JsonObject.Parse(raw);
+                string voipAddress = GetJsonStr(obj, "h");
+                string fromToken = GetJsonStr(obj, "n");
+                int voipUdpPort = GetJsonInt(obj, "p");
+                if (string.IsNullOrEmpty(voipAddress) || string.IsNullOrEmpty(fromToken) || voipUdpPort <= 0)
+                    return null;
+
+                var route = new LineCallRoute
+                {
+                    FromToken = fromToken,
+                    VoipAddress = voipAddress,
+                    VoipUdpPort = voipUdpPort,
+                    VoipTcpPort = GetJsonInt(obj, "vp"),
+                    FromZone = GetJsonStr(obj, "vfz"),
+                    ToZone = GetJsonStr(obj, "vtz"),
+                    FakeCall = false,
+                    ToMid = callerMid,
+                    CommParam = GetJsonStr(obj, "vc"),
+                    Stid = GetJsonStr(obj, "vs"),
+                    VoipAddress6 = GetJsonStr(obj, "hv6"),
+                    Stnpk = GetJsonStr(obj, "stnpk")
+                };
+
+                if (!string.IsNullOrEmpty(route.CommParam))
+                {
+                    try
+                    {
+                        var cp = JsonObject.Parse(route.CommParam);
+                        if (cp.ContainsKey("mpkey") && cp["mpkey"].ValueType == JsonValueType.String)
+                            route.MpKeyBase64 = cp.GetNamedString("mpkey");
+                    }
+                    catch { }
+                }
+                return route;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string GetJsonStr(JsonObject obj, string key)
+        {
+            if (!obj.ContainsKey(key) || obj[key].ValueType != JsonValueType.String) return null;
+            return obj.GetNamedString(key);
+        }
+
+        private static int GetJsonInt(JsonObject obj, string key)
+        {
+            if (!obj.ContainsKey(key)) return 0;
+            var val = obj[key];
+            if (val.ValueType == JsonValueType.Number) return (int)val.GetNumber();
+            int n;
+            if (val.ValueType == JsonValueType.String && int.TryParse(val.GetString(), out n)) return n;
+            return 0;
+        }
+
         private static string GetStr(Dictionary<int, object> d, int id)
         {
             object v;

@@ -314,12 +314,26 @@ namespace LumINE.Views
             bool relevant = false;
             bool messagesChanged = false;
             string incomingCallerMid = null;
+            string incomingParam3 = null;
+            long incomingCreatedMs = 0;
             foreach (var ev in events)
             {
+                if (ev != null && (ev.Kind == TalkEventKind.CallCancel || ev.Kind == TalkEventKind.CallEnd))
+                {
+                    LumINE.Services.Voip.CallManager.Current.HandleIncomingCancel(ev.ChatMid);
+                }
                 if (ev != null && ev.Kind == TalkEventKind.CallIncoming &&
                     !string.IsNullOrEmpty(ev.ChatMid) && ev.ChatMid.StartsWith("u", StringComparison.Ordinal))
                 {
-                    if (incomingCallerMid == null) incomingCallerMid = ev.ChatMid;
+                    long ageMs = ev.CreatedTimeMillis > 0
+                        ? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - ev.CreatedTimeMillis)
+                        : 0;
+                    if (ageMs < 90000 && incomingCallerMid == null)
+                    {
+                        incomingCallerMid = ev.ChatMid;
+                        incomingParam3 = ev.RawParam3;
+                        incomingCreatedMs = ev.CreatedTimeMillis;
+                    }
                 }
                 if (ev.ChatMid != _chatMid) continue;
                 relevant = true;
@@ -341,8 +355,9 @@ namespace LumINE.Views
                             var session = _roomSession ?? SessionManager.Current;
                             string callerName = session != null ? ResolveChatName(session, incomingCallerMid) : incomingCallerMid;
                             if (string.IsNullOrWhiteSpace(callerName) || callerName == "トーク") callerName = incomingCallerMid;
+                            var route = LumINE.Services.Voip.CallSignalingService.ParseIncomingRouteJson(incomingParam3, incomingCallerMid);
                             if (Frame != null && Frame.CurrentSourcePageType != typeof(CallPage))
-                                Frame.Navigate(typeof(CallPage), new CallPageArgs { PeerMid = incomingCallerMid, PeerName = callerName, Incoming = true });
+                                Frame.Navigate(typeof(CallPage), new CallPageArgs { PeerMid = incomingCallerMid, PeerName = callerName, Incoming = true, IncomingRoute = route });
                             return;
                         }
                     }

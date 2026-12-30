@@ -55,6 +55,10 @@ namespace LumINE.Services.Voip
         private volatile bool _running;
 
         public string FormatInfo { get; private set; } = "";
+        public int MicFrames { get; private set; }
+        public int MicEncoded { get; private set; }
+        public float MicPeak { get; private set; }
+        public string MicErr { get; private set; } = "";
 
         public event Action<byte[]> EncodedFrameReady;
 
@@ -74,11 +78,10 @@ namespace LumINE.Services.Voip
             _encoder.UseVBR = true;
             _decoder = OpusDecoder.Create(SampleRate, 1);
 
-            // On Windows 10 Mobile 1709, AudioRenderCategory.Communications can return DeviceNotAvailable
-            // without voipCall routing; prefer Media first, then fall back across categories/devices.
+            // Try Communications first (earpiece with voipCall), then fall back to Media / Other / device enumeration.
             string chosenCategory = "";
             string lastErr = "";
-            AudioRenderCategory[] cats = new[] { AudioRenderCategory.Media, AudioRenderCategory.Communications, AudioRenderCategory.Other };
+            AudioRenderCategory[] cats = new[] { AudioRenderCategory.Communications, AudioRenderCategory.Media, AudioRenderCategory.Other };
             AudioProcessing[] procs = new[] { AudioProcessing.Default, AudioProcessing.Raw };
             foreach (var cat in cats)
             {
@@ -126,7 +129,9 @@ namespace LumINE.Services.Voip
             _renderInputNode.AddOutgoingConnection(_speakerNode);
             _renderInputNode.QuantumStarted += OnRenderQuantumStarted;
 
-            MediaCategory[] micCats = new[] { MediaCategory.Other, MediaCategory.Media, MediaCategory.Speech, MediaCategory.Communications };
+            MediaCategory[] micCats = chosenCategory.StartsWith("Communications", StringComparison.Ordinal)
+                ? new[] { MediaCategory.Communications, MediaCategory.Speech, MediaCategory.Media, MediaCategory.Other }
+                : new[] { MediaCategory.Other, MediaCategory.Media, MediaCategory.Speech, MediaCategory.Communications };
             string micStatus = "NoMic";
             foreach (var mc in micCats)
             {
@@ -217,7 +222,7 @@ namespace LumINE.Services.Voip
                     ProcessCapturedFrame(frame);
                 }
             }
-            catch { }
+            catch (Exception ex) { MicErr = ex.GetType().Name; }
         }
 
         private unsafe void ProcessCapturedFrame(AudioFrame frame)
@@ -230,6 +235,7 @@ namespace LumINE.Services.Voip
                 ((IMemoryBufferByteAccess)refBuf).GetBuffer(out data, out cap);
                 int floatCount = (int)(buf.Length / sizeof(float));
                 if (floatCount <= 0) return;
+                MicFrames++;
                 float* samples = (float*)data;
                 int ch = _graphChannels;
                 int monoFrames = floatCount / ch;
@@ -251,6 +257,8 @@ namespace LumINE.Services.Voip
                             float sum = 0f;
                             for (int c = 0; c < ch; c++) sum += samples[srcIdx * ch + c];
                             s = sum / ch;
+                            float a = s < 0f ? -s : s;
+                            if (a > MicPeak) MicPeak = a;
                         }
                         if (_capLen < _capBuf.Length) _capBuf[_capLen++] = s;
                     }
@@ -271,6 +279,7 @@ namespace LumINE.Services.Voip
                         int encLen = _encoder.Encode(_encPcm, 0, FrameSamples, _encOut, 0, _encOut.Length);
                         if (encLen > 0)
                         {
+                            MicEncoded++;
                             byte[] pkt = new byte[encLen];
                             Buffer.BlockCopy(_encOut, 0, pkt, 0, encLen);
                             EncodedFrameReady?.Invoke(pkt);

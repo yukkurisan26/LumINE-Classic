@@ -130,7 +130,7 @@ namespace LumINE.Services.Voip
             try { _log?.Invoke(msg); } catch { }
         }
 
-        public async Task ConnectAsync(LineCallRoute route)
+        public async Task ConnectAsync(LineCallRoute route, bool incoming = false)
         {
             if (route == null || !route.IsPlanet)
                 throw new InvalidOperationException("CallRoute に mpkey がありません（非 Planet 経路）。");
@@ -144,7 +144,9 @@ namespace LumINE.Services.Voip
             _localKp = PlanetCrypto.GenerateEphemeralKeypair();
             _bootstrapSeed = PlanetCrypto.RandomBytes(16);
             _sendLabel = BitConverter.ToUInt16(PlanetCrypto.RandomBytes(2), 0);
-            _callUuid = Guid.NewGuid().ToString();
+            // For incoming calls, Planet expects the server-issued `vs` (route.Stid) as CID;
+            // using a random UUID causes VERIFY rejected: DB_COMM_NOT_FOUND (210).
+            _callUuid = (incoming && !string.IsNullOrEmpty(route.Stid)) ? route.Stid : Guid.NewGuid().ToString();
             _sessId = new byte[0];
             _msgIdCounter = RandomRange(0x2000, 0x3fff);
             _tranSeq = RandomBits(26, 30);
@@ -277,6 +279,7 @@ namespace LumINE.Services.Voip
                 throw new InvalidOperationException("CONN rejected: " + (connRsp.RelPhrase ?? "") + " (" + (connRsp.RelCode ?? connRsp.Result ?? 0) + ")");
             if (connReply.Message.Cc.Hdr != null) _remoteCcChanId = connReply.Message.Cc.Hdr.SrcChanId;
             if (connRsp.MChanId.HasValue) _remoteMediaChanId = connRsp.MChanId.Value;
+            await SendExchangeAppStrDataAsync(connReply, synthetic).ConfigureAwait(false);
             Log("Incoming call CONNECTED");
             return true;
         }

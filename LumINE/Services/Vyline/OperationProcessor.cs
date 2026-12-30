@@ -49,6 +49,14 @@ namespace LumINE.Services.Vyline
                 // event-drain timer: the long-poll loop remains the receiver.
                 if (ev.Kind == TalkEventKind.Message && ev.RawMessage != null)
                     await BackgroundNotifications.NotifyAsync(_session, ChatStore.MapMessage(ev.RawMessage, ev.ChatMid)).ConfigureAwait(false);
+                else if (ev.Kind == TalkEventKind.CallIncoming && !string.IsNullOrEmpty(ev.ChatMid))
+                {
+                    long ageMs = ev.CreatedTimeMillis > 0
+                        ? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - ev.CreatedTimeMillis)
+                        : 0;
+                    if (ageMs < 90000)
+                        NotifyIncomingCallToast(_session, ev.ChatMid);
+                }
                 _session.Events.Push(ev);
             }
         }
@@ -131,23 +139,34 @@ namespace LumINE.Services.Vyline
                 return null;
             }
 
-            // Calls
-            if (type == "NOTIFIED_RECEIVED_CALL" || type == "3")
+            // Calls (wire op 50 = NOTIFIED_RECEIVED_CALL, 51 = CANCEL_CALL)
+            if (type == "NOTIFIED_RECEIVED_CALL" || type == "50" || type == "3")
             {
-                // best-effort: param1=callMid, param2=chatMid/caller
-                var chatMid = IsChatMid(param2) ? param2 : (IsChatMid(param1) ? param1 : null);
-                if (chatMid == null) return null;
+                string callerMid = (!string.IsNullOrEmpty(param1) && param1.StartsWith("u", StringComparison.Ordinal))
+                    ? param1
+                    : ((!string.IsNullOrEmpty(param2) && param2.StartsWith("u", StringComparison.Ordinal)) ? param2 : null);
+                if (callerMid == null || string.Equals(callerMid, _session.Mid, StringComparison.Ordinal)) return null;
+                long createdMs = 0;
+                object createdObj;
+                if (op.TryGetValue(7, out createdObj) && createdObj != null)
+                {
+                    try { createdMs = Convert.ToInt64(createdObj); } catch { }
+                }
                 return new TalkPollEvent
                 {
                     Kind = TalkEventKind.CallIncoming,
-                    ChatMid = chatMid,
+                    ChatMid = callerMid,
                     CallMid = param1,
-                    CallerMid = param2
+                    CallerMid = callerMid,
+                    RawParam3 = param3,
+                    CreatedTimeMillis = createdMs
                 };
             }
-            if (type == "NOTIFIED_CANCEL_CALL" || type == "NOTIFIED_MISSED_CALL" || type == "4")
+            if (type == "CANCEL_CALL" || type == "NOTIFIED_CANCEL_CALL" || type == "NOTIFIED_MISSED_CALL" || type == "51" || type == "4")
             {
-                var chatMid = IsChatMid(param1) ? param1 : (IsChatMid(param2) ? param2 : null);
+                var chatMid = (!string.IsNullOrEmpty(param2) && param2.StartsWith("u", StringComparison.Ordinal))
+                    ? param2
+                    : (IsChatMid(param1) ? param1 : (IsChatMid(param2) ? param2 : null));
                 if (chatMid == null) return null;
                 return new TalkPollEvent
                 {
@@ -260,6 +279,8 @@ namespace LumINE.Services.Vyline
             {
                 case 25: name = "SEND_MESSAGE"; break;
                 case 26: name = "RECEIVE_MESSAGE"; break;
+                case 50: name = "NOTIFIED_RECEIVED_CALL"; break;
+                case 51: name = "CANCEL_CALL"; break;
                 case 64: name = "DESTROY_MESSAGE"; break;
                 case 65: name = "NOTIFIED_DESTROY_MESSAGE"; break;
                 case 55: case 28: case 91: name = "NOTIFIED_READ_MESSAGE"; break;
@@ -332,6 +353,37 @@ namespace LumINE.Services.Vyline
             var myMid = _session.Mid ?? "";
             if (from == myMid) return to;
             return from;
+        }
+
+        private static void NotifyIncomingCallToast(LineSession session, string callerMid)
+        {
+            try
+            {
+                string displayName = "LINE";
+                try
+                {
+                    var chats = session.Store.GetCachedChats();
+                    foreach (var c in chats)
+                    {
+                        if (c.ChatMid == callerMid && !string.IsNullOrWhiteSpace(c.ChatName))
+                        {
+                            displayName = c.ChatName;
+                            break;
+                        }
+                    }
+                }
+                catch { }
+                var notifier = Windows.UI.Notifications.ToastNotificationManager.CreateToastNotifier();
+                if (notifier.Setting != Windows.UI.Notifications.NotificationSetting.Enabled) return;
+                var xml = new Windows.Data.Xml.Dom.XmlDocument();
+                xml.LoadXml(NotificationContent.Toast("着信", displayName + " から音声通話の着信があります", callerMid));
+                var toast = new Windows.UI.Notifications.ToastNotification(xml)
+                {
+                    ExpirationTime = DateTimeOffset.UtcNow.AddSeconds(45)
+                };
+                notifier.Show(toast);
+            }
+            catch { }
         }
     }
 }

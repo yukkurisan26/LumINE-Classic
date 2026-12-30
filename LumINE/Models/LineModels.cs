@@ -186,11 +186,37 @@ namespace LumINE.Models
                     case 1: return "写真";
                     case 2: return "動画";
                     case 3: return "音声";
+                    case 6: return FormatCallSummary(ContentMetadata);
                     case 7: return "スタンプ";
                     case 14: return "ファイル";
                     default: return "メッセージ";
                 }
             }
+        }
+
+        private static string FormatCallSummary(Dictionary<string, string> meta)
+        {
+            if (meta != null)
+            {
+                string result;
+                if (meta.TryGetValue("RESULT", out result) && !string.IsNullOrEmpty(result))
+                {
+                    string r = result.ToUpperInvariant();
+                    if (r == "CANCEL" || r == "CANCELED" || r == "REJECT" || r == "REJECTED" || r == "NOANSWER" || r == "MISS" || r == "MISSED")
+                        return "不在着信";
+                }
+                string durStr;
+                long durMs;
+                if (meta.TryGetValue("DURATION", out durStr) && long.TryParse(durStr, out durMs) && durMs > 0)
+                {
+                    var ts = TimeSpan.FromMilliseconds(durMs);
+                    string formatted = ts.TotalHours >= 1
+                        ? string.Format("{0:00}:{1:00}:{2:00}", (int)ts.TotalHours, ts.Minutes, ts.Seconds)
+                        : string.Format("{0:00}:{1:00}", ts.Minutes, ts.Seconds);
+                    return "通話時間 " + formatted;
+                }
+            }
+            return "音声通話";
         }
         public bool ShowPeerInfo { get { return !IsMine && !IsDateSeparator; } }
         public bool ShowReadLabel { get { return IsMine && !string.IsNullOrEmpty(ReadLabel); } }
@@ -253,6 +279,7 @@ namespace LumINE.Models
                     case 1: return "写真";
                     case 2: return "動画";
                     case 3: return "音声";
+                    case 6: return _lastMessage.MediaFallbackText;
                     case 7: return "スタンプ";
                     case 14: return "ファイル";
                     default: return "";

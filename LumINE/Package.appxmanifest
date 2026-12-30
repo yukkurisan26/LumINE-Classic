@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap mp rescap">
-  <Identity Name="9f2c6a10-4b7d-4e92-a315-8d61c7e4f2b9" Publisher="CN=C0415FFB-91CC-437B-A96F-855211BF77AD" Version="1.3.0.3" />
+  <Identity Name="9f2c6a10-4b7d-4e92-a315-8d61c7e4f2b9" Publisher="CN=C0415FFB-91CC-437B-A96F-855211BF77AD" Version="1.3.2.0" />
   <mp:PhoneIdentity PhoneProductId="9f2c6a10-4b7d-4e92-a315-8d61c7e4f2b9" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>LumINE Classic</DisplayName>
@@ -38,6 +38,7 @@
   <Capabilities>
     <Capability Name="internetClient" />
     <uap:Capability Name="contacts" />
+    <uap:Capability Name="voipCall" />
     <rescap:Capability Name="extendedExecutionUnconstrained" />
     <DeviceCapability Name="microphone" />
   </Capabilities>

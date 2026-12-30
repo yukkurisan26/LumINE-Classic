@@ -13,7 +13,10 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Background="#232B44" Height="44" Padding="14,0">
-            <TextBlock Text="LINE 通話 (Planet 音声)" Foreground="#C5CCE0" FontSize="13" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="&#xE717;" FontFamily="Segoe MDL2 Assets" Foreground="#73C52E" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock Text="LINE 音声通話" Foreground="White" FontSize="14" VerticalAlignment="Center"/>
+            </StackPanel>
         </Grid>
 
         <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0">

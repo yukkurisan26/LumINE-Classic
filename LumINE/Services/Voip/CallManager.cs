@@ -25,6 +25,9 @@ namespace LumINE.Services.Voip
         private CallAudioEngine _audio;
         private DisplayRequest _displayRequest;
         private Windows.UI.Core.CoreDispatcher _uiDispatcher;
+        private Windows.ApplicationModel.Calls.VoipPhoneCall _voipCall;
+        private LineCallRoute _incomingRoute;
+        private string _voipStatus = "";
         private LineSession _session;
 
         public void SetUiDispatcher(Windows.UI.Core.CoreDispatcher dispatcher)
@@ -50,12 +53,16 @@ namespace LumINE.Services.Voip
             if (State != ActiveCallState.Connected) return DiagnosticsText;
             var a = _audio;
             var t = _transport;
-            string audioInfo = a != null ? a.FormatInfo : "";
+            string audioInfo = a != null
+                ? (a.FormatInfo + " mf=" + a.MicFrames + " pk=" + a.MicPeak.ToString("0.00") +
+                   (string.IsNullOrEmpty(a.MicErr) ? "" : " me=" + a.MicErr))
+                : "";
+            string voipPart = string.IsNullOrEmpty(_voipStatus) ? "" : (" [" + _voipStatus + "]");
             string stats = t != null
                 ? ("TX:" + t.RtpTxCount + " RX:" + t.RtpRxCount + " fail:" + t.RtpDecryptFailCount +
                    (string.IsNullOrEmpty(t.ActiveKeyMode) ? "" : " [" + t.ActiveKeyMode + "]"))
                 : "";
-            return audioInfo + "\n" + stats;
+            return audioInfo + voipPart + "\n" + stats;
         }
 
         private void SetState(ActiveCallState state, string status, string diag = null)
@@ -72,17 +79,29 @@ namespace LumINE.Services.Voip
             StateChanged?.Invoke();
         }
 
-        public void PrepareIncoming(LineSession session, string callerMid, string callerName)
+        public void PrepareIncoming(LineSession session, string callerMid, string callerName, LineCallRoute route = null)
         {
             if (State != ActiveCallState.Idle && State != ActiveCallState.Ended && State != ActiveCallState.Failed)
                 return;
             _session = session;
+            _incomingRoute = route;
             PeerMid = callerMid ?? "";
             PeerName = string.IsNullOrWhiteSpace(callerName) ? "着信" : callerName;
             IsIncoming = true;
             IsMuted = false;
             ConnectedAt = null;
-            SetState(ActiveCallState.Incoming, "着信中…", "");
+            string routeInfo = (route != null && route.IsPlanet)
+                ? ("Planet " + route.PrimaryHost + ":" + route.VoipUdpPort)
+                : (route != null ? "非 Planet 着信" : "着信ルート待機");
+            SetState(ActiveCallState.Incoming, "着信中…", routeInfo);
+        }
+
+        public void HandleIncomingCancel(string callerMid)
+        {
+            if (State != ActiveCallState.Incoming) return;
+            if (!string.IsNullOrEmpty(callerMid) && !string.Equals(PeerMid, callerMid, StringComparison.Ordinal)) return;
+            _incomingRoute = null;
+            SetState(ActiveCallState.Ended, "相手が発信をキャンセルしました");
         }
 
         public async Task StartOutgoingCallAsync(LineSession session, string peerMid, string peerName)
@@ -142,15 +161,24 @@ namespace LumINE.Services.Voip
             RequestWakeLock();
             try
             {
-                SetState(ActiveCallState.Connecting, "接続中…", "acquireCallRoute 送信中");
-                var signaling = new CallSignalingService(_session.Request);
-                var route = await signaling.AcquireCallRouteAsync(PeerMid, CallSignalingService.CallTypeAudio).ConfigureAwait(false);
+                LineCallRoute route = _incomingRoute;
+                _incomingRoute = null;
+                if (route == null)
+                {
+                    SetState(ActiveCallState.Connecting, "接続中…", "acquireCallRoute 送信中");
+                    var signaling = new CallSignalingService(_session.Request);
+                    route = await signaling.AcquireCallRouteAsync(PeerMid, CallSignalingService.CallTypeAudio).ConfigureAwait(false);
+                }
+                else
+                {
+                    SetState(ActiveCallState.Connecting, "接続中…", "Planet " + route.PrimaryHost + ":" + route.VoipUdpPort + " (着信)");
+                }
                 if (!route.IsPlanet)
                     throw new NotSupportedException("この着信は非 Planet 経路です（未対応）。");
 
                 _transport = new PlanetAudioTransport(_session.Mid, CallSignalingService.BuildPlanetUserAgent(), AppendDiag);
                 _transport.RemoteEnded += OnRemoteEnded;
-                await _transport.ConnectAsync(route).ConfigureAwait(false);
+                await _transport.ConnectAsync(route, incoming: true).ConfigureAwait(false);
                 bool ready = await _transport.AnswerIncomingAsync(15000).ConfigureAwait(false);
                 if (!ready) throw new InvalidOperationException("着信音声の確立に失敗しました。");
 
@@ -167,8 +195,62 @@ namespace LumINE.Services.Voip
             }
         }
 
+        private void RegisterVoipCall()
+        {
+            EndVoipCall();
+            try
+            {
+                if (!Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.ApplicationModel.Calls.VoipCallCoordinator"))
+                {
+                    _voipStatus = "voip=NA";
+                    return;
+                }
+                var coord = Windows.ApplicationModel.Calls.VoipCallCoordinator.GetDefault();
+                if (coord == null) { _voipStatus = "voip=null"; return; }
+                string name = string.IsNullOrWhiteSpace(PeerName) ? "LINE" : PeerName;
+                var call = coord.RequestNewOutgoingCall(
+                    PeerMid ?? "line",
+                    name,
+                    "LumINE Classic",
+                    Windows.ApplicationModel.Calls.VoipPhoneCallMedia.Audio);
+                if (call != null)
+                {
+                    call.EndRequested += OnSystemCallEndRequested;
+                    call.NotifyCallActive();
+                    _voipCall = call;
+                    _voipStatus = "voip=OK";
+                }
+                else
+                {
+                    _voipStatus = "voip=empty";
+                }
+            }
+            catch (Exception ex)
+            {
+                _voipStatus = "voipErr=" + ex.HResult.ToString("X8");
+            }
+        }
+
+        private void OnSystemCallEndRequested(Windows.ApplicationModel.Calls.VoipPhoneCall sender, Windows.ApplicationModel.Calls.CallStateChangeEventArgs args)
+        {
+            _ = HangUpAsync();
+        }
+
+        private void EndVoipCall()
+        {
+            var c = _voipCall;
+            _voipCall = null;
+            if (c != null)
+            {
+                try { c.EndRequested -= OnSystemCallEndRequested; } catch { }
+                try { c.NotifyCallEnded(); } catch { }
+            }
+        }
+
         private async Task StartAudioPipelineAsync()
         {
+            // Register an active VoipPhoneCall so Windows 10 Mobile unlocks the Communications/Earpiece audio endpoint.
+            RegisterVoipCall();
             _audio = new CallAudioEngine();
             _audio.IsMuted = IsMuted;
             _audio.EncodedFrameReady += pkt =>
@@ -193,13 +275,15 @@ namespace LumINE.Services.Voip
 
         public async Task HangUpAsync()
         {
-            SetState(ActiveCallState.Ended, "通話を終了しました");
+            string finalDiag = State == ActiveCallState.Connected ? GetLiveDiagnostics() : DiagnosticsText;
+            SetState(ActiveCallState.Ended, "音声通話を終了しました", finalDiag);
             await CleanupAsync().ConfigureAwait(false);
         }
 
         private void OnRemoteEnded(string reason)
         {
-            SetState(ActiveCallState.Ended, reason);
+            string finalDiag = State == ActiveCallState.Connected ? GetLiveDiagnostics() : DiagnosticsText;
+            SetState(ActiveCallState.Ended, reason, finalDiag);
             _ = CleanupAsync();
         }
 
@@ -219,6 +303,7 @@ namespace LumINE.Services.Voip
                 try { await t.CloseAsync().ConfigureAwait(false); } catch { }
                 try { t.Dispose(); } catch { }
             }
+            EndVoipCall();
             ReleaseWakeLock();
         }
 
