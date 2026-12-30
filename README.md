@@ -1,6 +1,6 @@
 ﻿# LumINE Classic
 
-Windows 10 Mobile 向けに [sur-f0x/LumINE](https://github.com/sur-f0x/LumINE) をベースとして改変した非公式 LINE クライアント（`1.3.0.2`）です。
+Windows 10 Mobile 向けに [sur-f0x/LumINE](https://github.com/sur-f0x/LumINE) をベースとして改変した非公式 LINE クライアント（`1.3.0.3`）です。
 
 ![icon](LumINE/Assets/StoreLogo.scale-200.png)
 
@@ -12,7 +12,7 @@ Windows 10 Mobile 向けに [sur-f0x/LumINE](https://github.com/sur-f0x/LumINE) 
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/login.jpg" alt="ログイン画面" width="240" /> | <img src="docs/screenshots/friends.jpg" alt="友だち一覧" width="240" /> | <img src="docs/screenshots/chat.jpg" alt="トーク画面" width="240" /> |
 
-## 元のプロジェクトからの主な変更点（1.3.0.2）
+## 元のプロジェクトからの主な変更点（1.3.0.3）
 - **1対1 Planet 音声通話（新機能・Lumia 950 実機で通話確認済み）**: [vyline-dev/vyline](https://github.com/vyline-dev/vyline)（MIT）の Planet 音声通話プロトコル（`acquireCallRoute` / 純 C# NIST P-256 ECDH / Stage-1・Stage-2 KDF / SRTP `AES_CM_128_HMAC_SHA1_80` / EAS2 / Cassini protobuf / UDP `DatagramSocket`）を UWP へ移植し、`Concentus 1.1.7`（純 C# Opus）＋ UWP `AudioGraph` で端末単体での音声通話を実装
   - 1対1 トーク右上の受話器アイコンから発信可能（マイク権限を使用）
   - Windows 10 Mobile 1709 の `AudioRenderCategory.Communications` → `DeviceNotAvailable` を回避するため、`Media` / `Raw` / `Communications` / `Other` / デバイス列挙の順で自動フォールバックし、通話中は SRTP 送受信カウンタを表示
