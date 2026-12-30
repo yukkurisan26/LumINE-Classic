@@ -1,0 +1,188 @@
+<Page
+    x:Class="LumINE.Views.ChatListPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LumINE.Views"
+    xmlns:vm="using:LumINE.ViewModels"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    RequestedTheme="Light"
+    Background="White">
+
+    <Page.Resources>
+        <vm:BoolVisibilityConverter x:Key="BoolVisibilityConverter"/>
+        <Style x:Key="ChatRowContainerStyle" TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+<DataTemplate x:Key="ChatRowTemplate">
+                        <Border BorderBrush="#EEEEEE" BorderThickness="0,0,0,1" Background="White">
+                        <Grid Padding="12,9" HorizontalAlignment="Stretch">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="52"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto" MinWidth="54"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0" Width="46" Height="46">
+                            <Ellipse Fill="#D9E2EC"/>
+                            <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Ellipse>
+                                <Ellipse.Fill>
+                                    <ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="16" Foreground="#222222" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding LastMessagePreview}" FontSize="13" Foreground="#8A8F98" TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Top" HorizontalAlignment="Right" MinWidth="34">
+                            <TextBlock Text="{Binding LastMessageTimeLabel}" FontSize="11" Foreground="#A0A5AE" HorizontalAlignment="Right"/>
+                            <Border Background="#67C23A" CornerRadius="11" MinWidth="21" Height="21" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,6,0,0"
+                                    Visibility="{Binding HasUnread, Converter={StaticResource BoolVisibilityConverter}}">
+                                <TextBlock Text="{Binding UnreadBadge}" Foreground="White" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                    </Border>
+                </DataTemplate>
+
+    </Page.Resources>
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideLayout">
+                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="900"/></VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="NavigationRail.Visibility" Value="Visible"/>
+                        <Setter Target="MobileTabs.Visibility" Value="Collapsed"/>
+                        <Setter Target="ListCommands.Visibility" Value="Collapsed"/>
+                        <Setter Target="ChatsFlip.Visibility" Value="Collapsed"/>
+                        <Setter Target="WideChatsList.Visibility" Value="Visible"/>
+                        <Setter Target="RosterColumn.Width" Value="*"/>
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NarrowLayout">
+                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0"/></VisualState.StateTriggers>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <SplitView x:Name="WorkspaceSplit" DisplayMode="Inline" IsPaneOpen="True" OpenPaneLength="380" PaneBackground="White">
+            <SplitView.Pane>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition x:Name="RosterColumn" Width="*"/></Grid.ColumnDefinitions>
+                    <ListView x:Name="NavigationRail" Width="56" Padding="0" Background="#3F4663" Foreground="#8590A8" Visibility="Collapsed"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollMode="Disabled"
+                              SelectionMode="None" IsItemClickEnabled="False" IsTabStop="False" HorizontalContentAlignment="Stretch"
+                              AutomationProperties.Name="ナビゲーション">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="IsTabStop" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewItem">
+                                            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <Button Click="FriendsTab_Click" Background="Transparent" Foreground="{Binding Foreground, ElementName=FriendsTabIcon}" BorderThickness="0" Padding="0" Width="56" MinWidth="0" Height="48" HorizontalAlignment="Center" HorizontalContentAlignment="Center" AutomationProperties.Name="友だち" ToolTipService.ToolTip="友だち">
+                            <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="{Binding Foreground, ElementName=FriendsTabIcon}"/>
+                        </Button>
+                        <Button Click="TalksTab_Click" Background="Transparent" Foreground="{Binding Foreground, ElementName=TalksTabIcon}" BorderThickness="0" Padding="0" Width="56" MinWidth="0" Height="48" HorizontalAlignment="Center" HorizontalContentAlignment="Center" AutomationProperties.Name="トーク" ToolTipService.ToolTip="トーク">
+                            <TextBlock Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="{Binding Foreground, ElementName=TalksTabIcon}"/>
+                        </Button>
+                        <Button Click="GroupsTab_Click" Background="Transparent" Foreground="{Binding Foreground, ElementName=GroupsTabIcon}" BorderThickness="0" Padding="0" Width="56" MinWidth="0" Height="48" HorizontalAlignment="Center" HorizontalContentAlignment="Center" AutomationProperties.Name="グループ" ToolTipService.ToolTip="グループ">
+                            <TextBlock Text="&#xE902;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="{Binding Foreground, ElementName=GroupsTabIcon}"/>
+                        </Button>
+                        <Button Click="SearchButton_Click" Background="Transparent" Foreground="#8590A8" BorderThickness="0" Padding="0" Width="56" MinWidth="0" Height="48" HorizontalAlignment="Center" HorizontalContentAlignment="Center" AutomationProperties.Name="検索" ToolTipService.ToolTip="検索"><SymbolIcon Symbol="Find"/></Button>
+                        <Button Click="MoreButton_Click" Background="Transparent" Foreground="#8590A8" BorderThickness="0" Padding="0" Width="56" MinWidth="0" Height="48" HorizontalAlignment="Center" HorizontalContentAlignment="Center" AutomationProperties.Name="設定" ToolTipService.ToolTip="設定"><SymbolIcon Symbol="Setting"/></Button>
+                    </ListView>
+                    <Border Grid.Column="1" BorderBrush="#E0E2E8" BorderThickness="0,0,1,0">
+    <Grid>
+        <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel x:Name="ListHeader" Grid.Row="0" Background="#364060">
+            <Grid Height="38">
+                <TextBlock x:Name="PageTitleText" Text="友だち" Foreground="White" FontSize="19" FontWeight="Normal" VerticalAlignment="Center" Margin="14,0"/>
+            </Grid>
+            <Grid x:Name="MobileTabs" Height="46">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0">
+                    <Button x:Name="FriendsTabButton" Click="FriendsTab_Click" Background="Transparent" Foreground="White" BorderThickness="0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="友だち" ToolTipService.ToolTip="友だち"><TextBlock x:Name="FriendsTabIcon" Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="24"/></Button>
+                    <Rectangle x:Name="FriendsTabLine" Height="3" Fill="White" VerticalAlignment="Bottom"/>
+                </Grid>
+                <Grid Grid.Column="1">
+                    <Button x:Name="TalksTabButton" Click="TalksTab_Click" Background="Transparent" Foreground="#8E98B3" BorderThickness="0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="トーク" ToolTipService.ToolTip="トーク"><TextBlock x:Name="TalksTabIcon" Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="24"/></Button>
+                    <Rectangle x:Name="TalksTabLine" Height="3" Fill="White" VerticalAlignment="Bottom" Visibility="Collapsed"/>
+                </Grid>
+                <Grid Grid.Column="2">
+                    <Button x:Name="GroupsTabButton" Click="GroupsTab_Click" Background="Transparent" Foreground="#8E98B3" BorderThickness="0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="グループ" ToolTipService.ToolTip="グループ"><TextBlock x:Name="GroupsTabIcon" Text="&#xE902;" FontFamily="Segoe MDL2 Assets" FontSize="24"/></Button>
+                    <Rectangle x:Name="GroupsTabLine" Height="3" Fill="White" VerticalAlignment="Bottom" Visibility="Collapsed"/>
+                </Grid>
+            </Grid>
+            <StackPanel x:Name="SearchPanel" Visibility="Collapsed" Margin="12,4,12,8">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="SearchInput" PlaceholderText="名前で検索" TextChanged="SearchInput_TextChanged" Background="White" Foreground="#222222"/>
+                    <Button Grid.Column="1" Content="×" Click="CloseSearch_Click" Background="Transparent" Foreground="White" BorderThickness="0" AutomationProperties.Name="検索を閉じる"/>
+                </Grid>
+                <TextBlock Text="{Binding SearchSummary}" Foreground="#D7DCE8" FontSize="12" Margin="0,4,0,0"/>
+            </StackPanel>
+        </StackPanel>
+        <Grid Grid.Row="1" Background="White">
+
+        <ListView x:Name="WideChatsList" Visibility="Collapsed" ItemsSource="{Binding Chats}" ItemTemplate="{StaticResource ChatRowTemplate}"
+                  ItemContainerStyle="{StaticResource ChatRowContainerStyle}" HorizontalContentAlignment="Stretch" Background="White" Foreground="#222222"
+                  IsItemClickEnabled="True" ItemClick="ChatList_ItemClick" IsSwipeEnabled="False"/>
+        <FlipView x:Name="ChatsFlip" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <FlipViewItem HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ListView x:Name="FriendsList" ItemsSource="{Binding FriendChats}" ItemTemplate="{StaticResource ChatRowTemplate}" ItemContainerStyle="{StaticResource ChatRowContainerStyle}" HorizontalContentAlignment="Stretch" Background="White" Foreground="#222222" IsItemClickEnabled="True" ItemClick="ChatList_ItemClick" IsSwipeEnabled="False"/>
+            </FlipViewItem>
+            <FlipViewItem HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ListView x:Name="TalksList" ItemsSource="{Binding TalkChats}" ItemTemplate="{StaticResource ChatRowTemplate}" ItemContainerStyle="{StaticResource ChatRowContainerStyle}" HorizontalContentAlignment="Stretch" Background="White" Foreground="#222222" IsItemClickEnabled="True" ItemClick="ChatList_ItemClick" IsSwipeEnabled="False"/>
+            </FlipViewItem>
+            <FlipViewItem HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ListView x:Name="GroupsList" ItemsSource="{Binding GroupChats}" ItemTemplate="{StaticResource ChatRowTemplate}" ItemContainerStyle="{StaticResource ChatRowContainerStyle}" HorizontalContentAlignment="Stretch" Background="White" Foreground="#222222" IsItemClickEnabled="True" ItemClick="ChatList_ItemClick" IsSwipeEnabled="False"/>
+            </FlipViewItem>
+        </FlipView>
+        <TextBlock Text="{Binding StatusMessage}" Foreground="#7A8290" TextAlignment="Center" TextWrapping="Wrap" Margin="20,40,20,0" VerticalAlignment="Top" IsHitTestVisible="False" FontSize="14"/>
+        </Grid>
+        <ProgressBar Grid.Row="2" Height="3" MinHeight="3" Margin="0" Foreground="#73C52E" Background="Transparent"
+                     IsIndeterminate="{Binding IsBusy}" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibilityConverter}}" AutomationProperties.Name="処理中"/>
+        <Border Grid.Row="3" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0">
+        <CommandBar x:Name="ListCommands" Background="#F4F4F4" Foreground="#666666" ClosedDisplayMode="Compact" IsOpen="False" IsDynamicOverflowEnabled="False">
+            <AppBarButton Icon="Find" Label="検索" Click="SearchButton_Click"/>
+            <AppBarButton Icon="Add" Label="新しいトーク" Click="AddButton_Click"/>
+            <CommandBar.SecondaryCommands><AppBarButton Label="設定" Click="MoreButton_Click"/></CommandBar.SecondaryCommands>
+        </CommandBar>
+        </Border>
+    </Grid>
+                    </Border>
+                </Grid>
+            </SplitView.Pane>
+            <Grid Background="#F5F6FA">
+                <ContentControl x:Name="EmptyConversation" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                    <StackPanel HorizontalAlignment="Center"><SymbolIcon Symbol="Message" Foreground="#CDD0D9" Width="64" Height="64"/>
+                        <TextBlock Text="LumINE でトークしましょう" Foreground="#9297A2" Margin="0,18,0,0"/></StackPanel>
+                </ContentControl>
+                <Frame x:Name="ConversationFrame" Navigated="ConversationFrame_Navigated"/>
+            </Grid>
+        </SplitView>
+    </Grid>
+</Page>
