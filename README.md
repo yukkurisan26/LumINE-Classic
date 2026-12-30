@@ -22,14 +22,6 @@ Windows 10 Mobile 向けに [sur-f0x/LumINE](https://github.com/sur-f0x/LumINE) 
 ## テスト済みの端末
 - Microsoft Lumia 950 (Snapdragon 808 / 3GB RAM / Windows 10 Mobile 1709)
 
-## インストール
-※ Windows 10 Mobile 1703/1709 が必要です。
-1. [Releases](../../releases) から `LumINE.Classic.appx` をダウンロード
-2. 開発者モードを有効にする
-3. `WinAppDeployCmd.exe` または Device Portal 等からインストール
-
-※ 配布の `.appx` はローカル生成の自己署名証明書で署名されています。端末環境によっては自身の証明書で再署名してインストールしてください。
-
 ## ビルドについて
 ### ビルド環境
 - Visual Studio 2017/2019/2022（UWP 開発ワークロード）または Build Tools
