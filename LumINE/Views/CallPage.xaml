@@ -1,0 +1,97 @@
+<Page
+    x:Class="LumINE.Views.CallPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark"
+    Background="#2B3552">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Background="#232B44" Height="44" Padding="14,0">
+            <TextBlock Text="LINE 通話 (Planet 音声)" Foreground="#C5CCE0" FontSize="13" VerticalAlignment="Center"/>
+        </Grid>
+
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24,0">
+            <Grid Width="112" Height="112" HorizontalAlignment="Center" Margin="0,0,0,18">
+                <Ellipse Fill="#44527A"/>
+                <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="48"
+                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Ellipse>
+                    <Ellipse.Fill>
+                        <ImageBrush x:Name="PeerAvatarBrush" Stretch="UniformToFill"/>
+                    </Ellipse.Fill>
+                </Ellipse>
+            </Grid>
+            <TextBlock x:Name="PeerNameText" Text="通話相手" Foreground="White" FontSize="24"
+                       FontWeight="SemiLight" HorizontalAlignment="Center" TextAlignment="Center"
+                       TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <TextBlock x:Name="StatusText" Text="準備中…" Foreground="#D0D8EC" FontSize="15"
+                       HorizontalAlignment="Center" Margin="0,0,0,4"/>
+            <TextBlock x:Name="TimerText" Text="" Foreground="#73C52E" FontSize="22"
+                       FontWeight="Light" HorizontalAlignment="Center" Margin="0,4,0,14"/>
+            <TextBlock x:Name="DiagText" Text="" Foreground="#9AA6C7" FontSize="11"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="310"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Padding="24,18,24,32">
+            <!-- Incoming Accept / Decline -->
+            <Grid x:Name="IncomingControls" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Height="56" HorizontalAlignment="Stretch"
+                        Background="#D93025" Foreground="White" BorderThickness="0"
+                        Click="HangUpButton_Click">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="18" Margin="0,0,8,0"/>
+                        <TextBlock Text="拒否" FontSize="16"/>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Height="56" HorizontalAlignment="Stretch"
+                        Background="#00B900" Foreground="White" BorderThickness="0"
+                        Click="AnswerButton_Click">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE717;" FontFamily="Segoe MDL2 Assets" FontSize="18" Margin="0,0,8,0"/>
+                        <TextBlock Text="応答" FontSize="16"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Active / Outgoing Controls -->
+            <Grid x:Name="ActiveControls">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="MuteButton" Grid.Column="0" Height="52" HorizontalAlignment="Stretch"
+                        Background="#3E4B70" Foreground="White" BorderThickness="0"
+                        Click="MuteButton_Click">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock x:Name="MuteIcon" Text="&#xE720;" FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="MuteLabel" Text="ミュート" FontSize="14"/>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Height="52" HorizontalAlignment="Stretch"
+                        Background="#D93025" Foreground="White" BorderThickness="0"
+                        Click="HangUpButton_Click">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE778;" FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="0,0,8,0"/>
+                        <TextBlock Text="終了" FontSize="14"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Button x:Name="CloseButton" Content="トークに戻る" Height="46" HorizontalAlignment="Stretch"
+                    Background="#3E4B70" Foreground="White" BorderThickness="0"
+                    Visibility="Collapsed" Click="CloseButton_Click"/>
+        </StackPanel>
+    </Grid>
+</Page>

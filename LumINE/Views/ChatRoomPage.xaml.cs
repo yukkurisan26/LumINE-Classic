@@ -70,6 +70,9 @@ namespace LumINE.Views
                 if (e.Parameter is string chatMid)
                 {
                     _chatMid = chatMid;
+                    CallButton.Visibility = !string.IsNullOrEmpty(chatMid) && chatMid.StartsWith("u", StringComparison.Ordinal)
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
                     _searchPinned = false;
                     _openingPhoto = false;
                     ViewModel = new ChatRoomViewModel(chatMid);
@@ -290,24 +293,60 @@ namespace LumINE.Views
             return open >= 0 && name.EndsWith(")", StringComparison.Ordinal) ? name.Substring(0, open) : name;
         }
 
+        private void CallButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(_chatMid) || !_chatMid.StartsWith("u", StringComparison.Ordinal)) return;
+            if (Frame != null)
+            {
+                Frame.Navigate(typeof(CallPage), new CallPageArgs
+                {
+                    PeerMid = _chatMid,
+                    PeerName = ChatNameText.Text,
+                    Incoming = false
+                });
+            }
+        }
+
         private async void OnEventsReceived(IReadOnlyList<TalkPollEvent> events)
         {
             int generation = LumINE.Utils.ForegroundUi.Generation;
             if (!LumINE.Utils.ForegroundUi.IsCurrent(generation)) return;
             bool relevant = false;
             bool messagesChanged = false;
+            string incomingCallerMid = null;
             foreach (var ev in events)
             {
+                if (ev != null && ev.Kind == TalkEventKind.CallIncoming &&
+                    !string.IsNullOrEmpty(ev.ChatMid) && ev.ChatMid.StartsWith("u", StringComparison.Ordinal))
+                {
+                    if (incomingCallerMid == null) incomingCallerMid = ev.ChatMid;
+                }
                 if (ev.ChatMid != _chatMid) continue;
                 relevant = true;
                 if (ev.Kind == TalkEventKind.Message || ev.Kind == TalkEventKind.Revoke) messagesChanged = true;
             }
-            if (!relevant) return;
+            if (!relevant && incomingCallerMid == null) return;
             try
             {
                 await LumINE.Utils.UiDispatcher.RunAsync(Dispatcher, async () =>
                 {
                     if (!_active || !LumINE.Utils.ForegroundUi.IsCurrent(generation) || ViewModel == null) return;
+                    if (incomingCallerMid != null)
+                    {
+                        var callState = LumINE.Services.Voip.CallManager.Current.State;
+                        if (callState == LumINE.Services.Voip.ActiveCallState.Idle ||
+                            callState == LumINE.Services.Voip.ActiveCallState.Ended ||
+                            callState == LumINE.Services.Voip.ActiveCallState.Failed)
+                        {
+                            var session = _roomSession ?? SessionManager.Current;
+                            string callerName = session != null ? ResolveChatName(session, incomingCallerMid) : incomingCallerMid;
+                            if (string.IsNullOrWhiteSpace(callerName) || callerName == "トーク") callerName = incomingCallerMid;
+                            if (Frame != null && Frame.CurrentSourcePageType != typeof(CallPage))
+                                Frame.Navigate(typeof(CallPage), new CallPageArgs { PeerMid = incomingCallerMid, PeerName = callerName, Incoming = true });
+                            return;
+                        }
+                    }
+                    if (!relevant) return;
                     if (!messagesChanged)
                     {
                         ViewModel.RefreshCachedMessages(); ViewModel.RefreshReadLabels();

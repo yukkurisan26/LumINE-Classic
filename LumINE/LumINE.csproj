@@ -75,6 +75,7 @@
     <ErrorReport>prompt</ErrorReport>
     <Prefer32Bit>true</Prefer32Bit>
     <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM64'">
     <DebugSymbols>true</DebugSymbols>
@@ -224,6 +225,18 @@
     <Compile Include="Services\Vyline\MessageNotifications.cs" />
     <Compile Include="Services\Vyline\LiveTileUpdater.cs" />
     <Compile Include="Services\Vyline\BackgroundRegistration.cs" />
+    <Compile Include="Services\Voip\PlanetCrypto.cs" />
+    <Compile Include="Services\Voip\PlanetSrtp.cs" />
+    <Compile Include="Services\Voip\PlanetFraming.cs" />
+    <Compile Include="Services\Voip\PlanetProtobuf.cs" />
+    <Compile Include="Services\Voip\PlanetSchema.cs" />
+    <Compile Include="Services\Voip\CallSignalingService.cs" />
+    <Compile Include="Services\Voip\PlanetAudioTransport.cs" />
+    <Compile Include="Services\Voip\CallAudioEngine.cs" />
+    <Compile Include="Services\Voip\CallManager.cs" />
+    <Compile Include="Views\CallPage.xaml.cs">
+      <DependentUpon>CallPage.xaml</DependentUpon>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\LumINE.Background\LumINE.Background.csproj">
@@ -335,10 +348,17 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Views\CallPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform">
       <Version>5.2.4</Version>
+    </PackageReference>
+    <PackageReference Include="Concentus">
+      <Version>1.1.7</Version>
     </PackageReference>
   </ItemGroup>
   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; '14.0' ">

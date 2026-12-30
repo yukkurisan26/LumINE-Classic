@@ -165,7 +165,35 @@ namespace LumINE.Views
             if (!LumINE.Utils.ForegroundUi.IsCurrent(generation)) return;
             try
             {
-                await LumINE.Utils.UiDispatcher.RunAsync(Dispatcher, () => { if (_active && LumINE.Utils.ForegroundUi.IsCurrent(generation)) ViewModel.ApplyEvents(events); return Task.CompletedTask; });
+                await LumINE.Utils.UiDispatcher.RunAsync(Dispatcher, () =>
+                {
+                    if (_active && LumINE.Utils.ForegroundUi.IsCurrent(generation))
+                    {
+                        ViewModel.ApplyEvents(events);
+                        var callState = LumINE.Services.Voip.CallManager.Current.State;
+                        if (events != null &&
+                            (callState == LumINE.Services.Voip.ActiveCallState.Idle ||
+                             callState == LumINE.Services.Voip.ActiveCallState.Ended ||
+                             callState == LumINE.Services.Voip.ActiveCallState.Failed))
+                        {
+                            foreach (var ev in events)
+                            {
+                                if (ev != null && ev.Kind == TalkEventKind.CallIncoming &&
+                                    !string.IsNullOrEmpty(ev.ChatMid) && ev.ChatMid.StartsWith("u", StringComparison.Ordinal))
+                                {
+                                    var name = ev.ChatMid;
+                                    var chat = System.Linq.Enumerable.FirstOrDefault(ViewModel.FriendChats, c => c.ChatMid == ev.ChatMid)
+                                        ?? System.Linq.Enumerable.FirstOrDefault(ViewModel.TalkChats, c => c.ChatMid == ev.ChatMid);
+                                    if (chat != null && !string.IsNullOrEmpty(chat.Name)) name = chat.Name;
+                                    if (Frame != null && Frame.CurrentSourcePageType != typeof(CallPage))
+                                        Frame.Navigate(typeof(CallPage), new CallPageArgs { PeerMid = ev.ChatMid, PeerName = name, Incoming = true });
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    return Task.CompletedTask;
+                });
             }
             catch (Exception ex) { LumINE.Utils.CrashDiagnostics.Record("ChatList.Events", ex); }
         }
